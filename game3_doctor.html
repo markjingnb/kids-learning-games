@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Little Doctor Game</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@600;800&display=swap');
+
+        * { box-sizing: border-box; user-select: none; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(to bottom, #a1c4fd 0%, #c2e9fb 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 90%;
+            max-width: 800px;
+            margin-top: 20px;
+        }
+
+        .back-btn {
+            text-decoration: none;
+            color: white;
+            background: rgba(0,0,0,0.2);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        .back-btn:hover { background: rgba(0,0,0,0.4); }
+
+        h1 {
+            font-family: 'Fredoka One', cursive;
+            color: #2c3e50;
+            margin: 0;
+        }
+
+        .hospital {
+            background: white;
+            width: 90%;
+            max-width: 800px;
+            border-radius: 30px;
+            margin-top: 20px;
+            padding: 30px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .patient-area {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 40px;
+            width: 100%;
+            position: relative;
+            height: 250px;
+        }
+
+        .patient {
+            font-size: 8rem;
+            animation: bounce 2s infinite;
+            filter: drop-shadow(0 10px 10px rgba(0,0,0,0.1));
+            transition: all 0.5s;
+        }
+
+        .patient.happy {
+            font-size: 9rem;
+            animation: jump 0.5s;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        @keyframes jump {
+            0% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-50px) scale(1.2); }
+            100% { transform: translateY(0) scale(1); }
+        }
+
+        .speech-bubble {
+            background: #f1f2f6;
+            border: 4px solid #ced6e0;
+            padding: 20px;
+            border-radius: 20px;
+            font-size: 1.5rem;
+            position: absolute;
+            top: 0;
+            right: 10%;
+            max-width: 300px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s;
+        }
+
+        .speech-bubble.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .speech-bubble::before {
+            content: '';
+            position: absolute;
+            bottom: -20px;
+            left: 20px;
+            border-width: 20px 20px 0 0;
+            border-style: solid;
+            border-color: #ced6e0 transparent transparent transparent;
+        }
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -13px;
+            left: 24px;
+            border-width: 16px 16px 0 0;
+            border-style: solid;
+            border-color: #f1f2f6 transparent transparent transparent;
+        }
+
+        .pharmacy {
+            width: 100%;
+            background: #f1f2f6;
+            padding: 20px;
+            border-radius: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .medicine-box {
+            background: white;
+            border: 3px solid #ff6b6b;
+            padding: 15px 25px;
+            border-radius: 15px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #ff6b6b;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #ff4757;
+            transition: all 0.1s;
+        }
+
+        .medicine-box:hover {
+            transform: translateY(2px);
+            box-shadow: 0 3px 0 #ff4757;
+            background: #fff0f0;
+        }
+
+        .medicine-box:active {
+            transform: translateY(5px);
+            box-shadow: 0 0 0 #ff4757;
+        }
+
+        #next-btn {
+            display: none;
+            margin-top: 20px;
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            border: none;
+            border-radius: 30px;
+            background: #2ed573;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(46, 213, 115, 0.4);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <a href="games_menu.html" class="back-btn">⬅️ Menu</a>
+        <h1>Little Doctor 👩‍⚕️</h1>
+    </div>
+
+    <div class="hospital">
+        <div class="patient-area">
+            <div class="patient" id="patient-icon">🤒</div>
+            <div class="speech-bubble" id="bubble">"I feel very hot..."</div>
+        </div>
+
+        <h3 style="color: #747d8c;">💊 Choose the right medicine:</h3>
+        <div class="pharmacy" id="pharmacy">
+            <!-- medicines here -->
+        </div>
+
+        <button id="next-btn" onclick="nextPatient()">Next Patient ➡️</button>
+    </div>
+
+    <script>
+        const patients = [
+            { icon: '🤒', sickPhrase: "I feel very hot...", healPhrase: "Thank you doctor!", answer: 'temperature' },
+            { icon: '🤕', sickPhrase: "Ouch! My head hurts so much.", healPhrase: "My head is better!", answer: 'headache' },
+            { icon: '🦷', sickPhrase: "I ate too much candy...", healPhrase: "No more pain!", answer: 'toothache' },
+            { icon: '🤧', sickPhrase: "Achoo! I can't stop sneezing.", healPhrase: "I can breathe now!", answer: 'cold' },
+            { icon: '😷', sickPhrase: "Cough, cough...", healPhrase: "The cough stopped!", answer: 'cough' },
+            { icon: '👂', sickPhrase: "My ear is ringing and hurts.", healPhrase: "I can hear clearly!", answer: 'earache' },
+            { icon: '😫', sickPhrase: "Oww, my tummy hurts.", healPhrase: "Yummy medicine!", answer: 'stomach-ache' },
+            { icon: '🤢', sickPhrase: "I feel very sick.", healPhrase: "I feel great!", answer: 'sick' }
+        ];
+
+        let currentPatient;
+        const synth = window.speechSynthesis;
+
+        function shuffle(array) { array.sort(() => Math.random() - 0.5); }
+
+        function speak(text) {
+            if(synth.speaking) synth.cancel();
+            let utterance = new SpeechSynthesisUtterance(text);
+            let voices = synth.getVoices();
+            let enVoice = voices.find(v => v.lang.includes('en-US')) || voices.find(v => v.lang.startsWith('en'));
+            if(enVoice) utterance.voice = enVoice;
+            utterance.rate = 0.9;
+            synth.speak(utterance);
+        }
+
+        function loadPatient() {
+            document.getElementById('next-btn').style.display = 'none';
+            
+            // Random patient
+            currentPatient = patients[Math.floor(Math.random() * patients.length)];
+            
+            const patientIcon = document.getElementById('patient-icon');
+            patientIcon.innerText = currentPatient.icon;
+            patientIcon.className = 'patient';
+            
+            const bubble = document.getElementById('bubble');
+            bubble.innerText = currentPatient.sickPhrase;
+            bubble.classList.remove('show');
+            
+            setTimeout(() => {
+                bubble.classList.add('show');
+                speak(currentPatient.sickPhrase);
+            }, 500);
+
+            // Generate pharmacy boxes
+            const pharmacy = document.getElementById('pharmacy');
+            pharmacy.innerHTML = '';
+            
+            // Get correct answer + 3 random ones
+            let options = [currentPatient.answer];
+            let allWords = patients.map(p => p.answer);
+            shuffle(allWords);
+            for(let i=0; i<allWords.length; i++) {
+                if(options.length >= 4) break;
+                if(options.indexOf(allWords[i]) === -1) {
+                    options.push(allWords[i]);
+                }
+            }
+            shuffle(options);
+
+            options.forEach(word => {
+                const box = document.createElement('div');
+                box.className = 'medicine-box';
+                box.innerText = word;
+                box.onclick = () => checkMedicine(box, word);
+                pharmacy.appendChild(box);
+            });
+        }
+
+        function checkMedicine(boxElement, chosenWord) {
+            speak(chosenWord);
+            
+            if (chosenWord === currentPatient.answer) {
+                // Correct
+                setTimeout(() => {
+                    document.getElementById('patient-icon').innerText = '😄';
+                    document.getElementById('patient-icon').className = 'patient happy';
+                    document.getElementById('bubble').innerText = currentPatient.healPhrase;
+                    speak(currentPatient.healPhrase);
+                    
+                    // Disable all boxes
+                    Array.from(document.getElementById('pharmacy').children).forEach(b => {
+                        b.style.pointerEvents = 'none';
+                        if(b !== boxElement) b.style.opacity = '0.3';
+                    });
+                    
+                    document.getElementById('next-btn').style.display = 'block';
+                }, 1000);
+            } else {
+                // Wrong
+                boxElement.style.background = '#ccc';
+                boxElement.style.borderColor = '#999';
+                boxElement.style.color = '#fff';
+                boxElement.style.boxShadow = 'none';
+                boxElement.style.pointerEvents = 'none';
+                
+                let oldText = document.getElementById('bubble').innerText;
+                document.getElementById('bubble').innerText = "No, that's not it...";
+                speak("No, that's not it.");
+                setTimeout(() => {
+                    document.getElementById('bubble').innerText = oldText;
+                }, 2000);
+            }
+        }
+
+        function nextPatient() {
+            loadPatient();
+        }
+
+        // Init
+        setTimeout(loadPatient, 500);
+
+    </script>
+</body>
+</html>

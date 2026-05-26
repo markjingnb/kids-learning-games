@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medical Words - Game Hub</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@600;800&display=swap');
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            font-family: 'Fredoka One', cursive;
+            font-size: 3.5rem;
+            color: #ff6b6b;
+            text-shadow: 2px 4px 0 #ffd93d;
+            margin-top: 50px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        p.subtitle {
+            font-size: 1.5rem;
+            color: #555;
+            margin-bottom: 40px;
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            max-width: 1000px;
+            width: 90%;
+            padding: 20px;
+        }
+
+        .game-card {
+            background: white;
+            border-radius: 30px;
+            padding: 40px 20px;
+            text-align: center;
+            text-decoration: none;
+            color: #333;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 5px solid transparent;
+        }
+
+        .game-card:hover {
+            transform: translateY(-10px) scale(1.05);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+
+        .card-1 { border-color: #4facfe; }
+        .card-2 { border-color: #ff9a9e; }
+        .card-3 { border-color: #f6d365; }
+        .card-4 { border-color: #a18cd1; }
+
+        .icon {
+            font-size: 5rem;
+            margin-bottom: 20px;
+            display: inline-block;
+            transition: transform 0.3s;
+        }
+
+        .game-card:hover .icon {
+            transform: rotate(10deg) scale(1.2);
+        }
+
+        .title {
+            font-family: 'Fredoka One', cursive;
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .card-1 .title { color: #4facfe; }
+        .card-2 .title { color: #ff9a9e; }
+        .card-3 .title { color: #f6d365; }
+        .card-4 .title { color: #a18cd1; }
+
+        .desc {
+            font-size: 1.1rem;
+            color: #777;
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>🎮 Word Games!</h1>
+    <p class="subtitle">Choose a game to play and learn!</p>
+
+    <div class="menu-grid">
+        <a href="game1_memory.html" class="game-card card-1">
+            <span class="icon">🃏</span>
+            <div class="title">Memory Match</div>
+            <div class="desc">Find the matching word and picture!</div>
+        </a>
+
+        <a href="game2_listen.html" class="game-card card-2">
+            <span class="icon">👂</span>
+            <div class="title">Listen & Choose</div>
+            <div class="desc">Listen to the word and pick the right one!</div>
+        </a>
+
+        <a href="game3_doctor.html" class="game-card card-3">
+            <span class="icon">👩‍⚕️</span>
+            <div class="title">Little Doctor</div>
+            <div class="desc">Cure the patients with the right medicine!</div>
+        </a>
+
+        <a href="game4_spelling.html" class="game-card card-4">
+            <span class="icon">🎈</span>
+            <div class="title">Balloon Spelling</div>
+            <div class="desc">Pop balloons in the right order to spell!</div>
+        </a>
+
+        <a href="game5_archery.html" class="game-card card-1">
+            <span class="icon">🏹</span>
+            <div class="title">Archery Spelling</div>
+            <div class="desc">Aim, pull, and shoot the letters!</div>
+        </a>
+
+        <a href="game6_match3.html" class="game-card card-2">
+            <span class="icon">💎</span>
+            <div class="title">Word Match-3</div>
+            <div class="desc">Swap to match 3 and learn words!</div>
+        </a>
+    </div>
+
+</body>
+</html>

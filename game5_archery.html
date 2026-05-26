@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Archery Spelling Game</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@600;800&display=swap');
+
+        * { box-sizing: border-box; user-select: none; margin: 0; padding: 0;}
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(to bottom, #13547a 0%, #80d0c7 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow: hidden;
+            color: white;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 90%;
+            max-width: 800px;
+            margin-top: 20px;
+            z-index: 10;
+        }
+
+        .back-btn {
+            text-decoration: none;
+            color: white;
+            background: rgba(0,0,0,0.2);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .back-btn:hover { background: rgba(0,0,0,0.4); }
+
+        h1 {
+            font-family: 'Fredoka One', cursive;
+            text-shadow: 2px 2px 0 rgba(0,0,0,0.2);
+            margin: 0;
+            color: #ffd93d;
+        }
+
+        .hud {
+            background: rgba(255,255,255,0.9);
+            padding: 10px 30px;
+            border-radius: 30px;
+            margin-top: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            z-index: 10;
+        }
+
+        .word-display {
+            font-size: 3rem;
+            font-family: 'Fredoka One', cursive;
+            color: #ff6b6b;
+            letter-spacing: 5px;
+            text-transform: lowercase;
+        }
+
+        .instructions {
+            color: #333;
+            font-size: 1.1rem;
+            margin-top: 5px;
+        }
+
+        .controls-hint {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.5);
+            padding: 15px;
+            border-radius: 15px;
+            font-size: 1.2rem;
+            line-height: 1.5;
+        }
+        
+        .controls-hint span {
+            background: white;
+            color: black;
+            padding: 2px 8px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+
+        canvas {
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            margin-top: 20px;
+            box-shadow: inset 0 0 50px rgba(0,0,0,0.1);
+        }
+
+        #next-btn {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 20px 50px;
+            font-size: 2rem;
+            border: none;
+            border-radius: 50px;
+            background: #ffd93d;
+            color: #333;
+            font-weight: bold;
+            font-family: 'Fredoka One';
+            cursor: pointer;
+            box-shadow: 0 10px 0 #e5c336, 0 15px 20px rgba(0,0,0,0.3);
+            z-index: 20;
+        }
+        #next-btn:active {
+            transform: translate(-50%, -45%);
+            box-shadow: 0 5px 0 #e5c336, 0 5px 10px rgba(0,0,0,0.3);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <a href="games_menu.html" class="back-btn">⬅️ Menu</a>
+        <h1>Archery Spelling 🏹</h1>
+    </div>
+
+    <div class="hud">
+        <div class="word-display" id="word-display">_ _ _ _</div>
+        <div class="instructions">Shoot the correct letters in order!</div>
+    </div>
+
+    <div class="controls-hint">
+        <span>⬅️</span> <span>➡️</span> Aim<br>
+        <span>⬇️</span> Hold to Pull Bow<br>
+        Release <span>⬇️</span> to Shoot!
+    </div>
+
+    <canvas id="gameCanvas" width="800" height="500"></canvas>
+    
+    <button id="next-btn" onclick="nextRound()">Next Word ➡️</button>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const synth = window.speechSynthesis;
+
+        // Vocabulary
+        const vocab = ['ill', 'sick', 'cold', 'hurt', 'cough', 'earache'];
+        
+        let currentWord = "";
+        let currentIndex = 0;
+        let spelledWord = "";
+
+        // Game State
+        let bowAngle = 0; // 0 is straight up, radians
+        let isPulling = false;
+        let power = 0;
+        const MAX_POWER = 25;
+        const POWER_SPEED = 0.5;
+
+        // Input state
+        const keys = { ArrowLeft: false, ArrowRight: false, ArrowDown: false };
+
+        // Entities
+        let arrows = [];
+        let targets = [];
+
+        function speak(text) {
+            if(synth.speaking) synth.cancel();
+            let utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 0.9;
+            synth.speak(utterance);
+        }
+
+        // Setup Event Listeners
+        window.addEventListener('keydown', (e) => {
+            if(keys.hasOwnProperty(e.code)) {
+                keys[e.code] = true;
+                if(e.code === 'ArrowDown' && !isPulling) {
+                    isPulling = true;
+                    power = 0;
+                }
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if(keys.hasOwnProperty(e.code)) {
+                keys[e.code] = false;
+                if(e.code === 'ArrowDown' && isPulling) {
+                    shootArrow();
+                    isPulling = false;
+                    power = 0;
+                }
+            }
+        });
+
+        function shootArrow() {
+            if (power < 5) power = 5; // minimum power
+            
+            // Start position (bow center)
+            const startX = canvas.width / 2;
+            const startY = canvas.height - 40;
+
+            // Velocity vector
+            const vx = Math.sin(bowAngle) * power;
+            const vy = -Math.cos(bowAngle) * power;
+
+            arrows.push({
+                x: startX,
+                y: startY,
+                vx: vx,
+                vy: vy,
+                angle: bowAngle,
+                active: true
+            });
+        }
+
+        function startRound() {
+            document.getElementById('next-btn').style.display = 'none';
+            arrows = [];
+            targets = [];
+            
+            currentWord = vocab[Math.floor(Math.random() * vocab.length)];
+            currentIndex = 0;
+            spelledWord = "";
+            
+            updateHUD();
+            speak(currentWord);
+
+            // Generate Static Targets
+            let lettersToSpawn = currentWord.split('');
+            // Add some random distractors
+            const alphabet = "abcdefghijklmnopqrstuvwxyz";
+            for(let i=0; i<3; i++) {
+                lettersToSpawn.push(alphabet[Math.floor(Math.random() * alphabet.length)]);
+            }
+            
+            // Shuffle letters
+            lettersToSpawn.sort(() => Math.random() - 0.5);
+
+            // Calculate grid positions for targets
+            const paddingX = 100;
+            const spacingX = (canvas.width - 2 * paddingX) / (lettersToSpawn.length - 1);
+            
+            lettersToSpawn.forEach((letter, index) => {
+                const targetX = paddingX + index * spacingX;
+                const targetY = 80 + Math.random() * 100; // random height between 80 and 180
+                
+                targets.push({
+                    x: targetX,
+                    y: targetY,
+                    radius: 30,
+                    letter: letter,
+                    active: true,
+                    color: `hsl(${Math.random() * 360}, 80%, 60%)` // random bright color
+                });
+            });
+        }
+
+        function updateHUD() {
+            let displayStr = "";
+            for(let i=0; i<currentWord.length; i++) {
+                if(i < currentIndex) {
+                    displayStr += currentWord[i] + " ";
+                } else {
+                    displayStr += "_ ";
+                }
+            }
+            document.getElementById('word-display').innerText = displayStr;
+        }
+
+        function update() {
+            // Update Bow Angle
+            if (keys.ArrowLeft) {
+                bowAngle -= 0.015;
+                if(bowAngle < -Math.PI/2.5) bowAngle = -Math.PI/2.5; // limit angle
+            }
+            if (keys.ArrowRight) {
+                bowAngle += 0.015;
+                if(bowAngle > Math.PI/2.5) bowAngle = Math.PI/2.5;
+            }
+
+            // Update Power
+            if (isPulling) {
+                power += POWER_SPEED;
+                if (power > MAX_POWER) power = MAX_POWER;
+            }
+
+            // Update Arrows
+            for (let i = arrows.length - 1; i >= 0; i--) {
+                let a = arrows[i];
+                if (!a.active) continue;
+
+                a.x += a.vx;
+                a.y += a.vy;
+
+                // Remove if out of bounds
+                if (a.x < 0 || a.x > canvas.width || a.y < 0 || a.y > canvas.height) {
+                    a.active = false;
+                }
+
+                // Collision detection with targets
+                for (let t of targets) {
+                    if (!t.active) continue;
+                    
+                    const dx = a.x - t.x;
+                    const dy = a.y - t.y;
+                    const distance = Math.sqrt(dx*dx + dy*dy);
+
+                    if (distance < t.radius) {
+                        // Hit!
+                        a.active = false;
+                        
+                        if (t.letter === currentWord[currentIndex]) {
+                            // Correct letter!
+                            t.active = false;
+                            speak(t.letter);
+                            currentIndex++;
+                            updateHUD();
+
+                            if (currentIndex >= currentWord.length) {
+                                speak("Excellent! " + currentWord);
+                                document.getElementById('next-btn').style.display = 'block';
+                            }
+                        } else {
+                            // Wrong letter, bounce arrow off slightly
+                            a.active = true;
+                            a.vx = -a.vx * 0.5;
+                            a.vy = -a.vy * 0.5;
+                        }
+                    }
+                }
+            }
+
+            // Clean up inactive arrows to prevent memory leak
+            arrows = arrows.filter(a => a.active);
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const bowX = canvas.width / 2;
+            const bowY = canvas.height - 40;
+
+            // Draw Targets
+            for (let t of targets) {
+                if (!t.active) continue;
+                
+                // Draw target circle
+                ctx.beginPath();
+                ctx.arc(t.x, t.y, t.radius, 0, Math.PI * 2);
+                ctx.fillStyle = t.color;
+                ctx.fill();
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = 'white';
+                ctx.stroke();
+
+                // Inner circle
+                ctx.beginPath();
+                ctx.arc(t.x, t.y, t.radius * 0.6, 0, Math.PI * 2);
+                ctx.fillStyle = 'white';
+                ctx.fill();
+
+                // Draw Letter
+                ctx.fillStyle = '#333';
+                ctx.font = 'bold 30px Fredoka One';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(t.letter.toLowerCase(), t.x, t.y + 2);
+            }
+
+            // Draw Trajectory line
+            ctx.save();
+            ctx.translate(bowX, bowY);
+            ctx.rotate(bowAngle);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([10, 15]); // Dashed line
+            ctx.beginPath();
+            ctx.moveTo(0, -60); // Start slightly above the bow
+            ctx.lineTo(0, -1000); // Draw far out
+            ctx.stroke();
+            ctx.setLineDash([]); // Reset line dash
+            ctx.restore();
+
+            // Draw Arrows
+            for (let a of arrows) {
+                if (!a.active) continue;
+                ctx.save();
+                ctx.translate(a.x, a.y);
+                ctx.rotate(a.angle);
+                
+                // Draw a simple arrow
+                ctx.strokeStyle = '#2c3e50';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(0, 20);
+                ctx.lineTo(0, -20); // shaft
+                ctx.stroke();
+                
+                // arrow head
+                ctx.fillStyle = '#e74c3c';
+                ctx.beginPath();
+                ctx.moveTo(0, -30);
+                ctx.lineTo(-8, -10);
+                ctx.lineTo(8, -10);
+                ctx.fill();
+                
+                ctx.restore();
+            }
+
+            // Draw Bow Platform
+
+            // Draw Power Bar Background
+            ctx.fillStyle = 'rgba(0,0,0,0.3)';
+            ctx.fillRect(bowX - 50, canvas.height - 15, 100, 10);
+
+            // Draw Power
+            if (power > 0) {
+                const powerPercent = power / MAX_POWER;
+                ctx.fillStyle = powerPercent > 0.8 ? '#e74c3c' : '#f1c40f';
+                ctx.fillRect(bowX - 50, canvas.height - 15, 100 * powerPercent, 10);
+            }
+
+            // Draw Bow
+            ctx.save();
+            ctx.translate(bowX, bowY);
+            ctx.rotate(bowAngle);
+
+            // String
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            let stringPull = isPulling ? (power/MAX_POWER) * 30 : 0;
+            ctx.moveTo(-50, 0);
+            ctx.lineTo(0, stringPull);
+            ctx.lineTo(50, 0);
+            ctx.stroke();
+
+            // Bow arc
+            ctx.strokeStyle = '#8e44ad';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.arc(0, 0, 50, Math.PI, 0); // half circle facing up
+            ctx.stroke();
+
+            // Arrow on bow (always visible)
+            ctx.strokeStyle = '#2c3e50';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(0, stringPull + 10);
+            ctx.lineTo(0, stringPull - 40);
+            ctx.stroke();
+            
+            ctx.fillStyle = '#e74c3c';
+            ctx.beginPath();
+            ctx.moveTo(0, stringPull - 50);
+            ctx.lineTo(-8, stringPull - 30);
+            ctx.lineTo(8, stringPull - 30);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function nextRound() {
+            startRound();
+        }
+
+        // Init
+        startRound();
+        gameLoop();
+
+    </script>
+</body>
+</html>

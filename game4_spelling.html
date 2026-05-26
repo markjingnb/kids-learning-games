@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Balloon Spelling</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@600;800&display=swap');
+
+        * { box-sizing: border-box; user-select: none; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(to top, #89f7fe 0%, #66a6ff 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 90%;
+            max-width: 800px;
+            margin-top: 20px;
+            z-index: 10;
+        }
+
+        .back-btn {
+            text-decoration: none;
+            color: white;
+            background: rgba(0,0,0,0.2);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .back-btn:hover { background: rgba(0,0,0,0.4); }
+
+        h1 {
+            font-family: 'Fredoka One', cursive;
+            color: white;
+            text-shadow: 2px 2px 0 rgba(0,0,0,0.2);
+            margin: 0;
+        }
+
+        .target-area {
+            background: rgba(255,255,255,0.9);
+            padding: 20px 40px;
+            border-radius: 30px;
+            margin-top: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+
+        .icon {
+            font-size: 5rem;
+            margin-bottom: 10px;
+        }
+
+        .word-slots {
+            display: flex;
+            gap: 10px;
+        }
+
+        .slot {
+            width: 50px;
+            height: 60px;
+            border-bottom: 5px solid #66a6ff;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #333;
+            text-transform: lowercase;
+            font-family: 'Fredoka One', cursive;
+            padding-bottom: 5px;
+        }
+
+        .play-area {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .balloon {
+            position: absolute;
+            width: 70px;
+            height: 90px;
+            background: #ff6b6b;
+            border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 2.5rem;
+            font-family: 'Fredoka One', cursive;
+            text-transform: lowercase;
+            cursor: pointer;
+            box-shadow: inset -5px -5px 15px rgba(0,0,0,0.1);
+            animation: floatUp linear forwards;
+            transition: transform 0.1s;
+        }
+
+        .balloon::before {
+            content: '';
+            position: absolute;
+            bottom: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-bottom: 15px solid #ff6b6b;
+        }
+
+        .balloon:active { transform: scale(0.9); }
+
+        .balloon.popped {
+            visibility: hidden;
+            opacity: 0;
+            transform: scale(1.5);
+            transition: all 0.2s;
+        }
+
+        @keyframes floatUp {
+            from { bottom: -100px; }
+            to { bottom: 120vh; }
+        }
+
+        #next-btn {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 20px 50px;
+            font-size: 2rem;
+            border: none;
+            border-radius: 50px;
+            background: #ffd93d;
+            color: #333;
+            font-weight: bold;
+            font-family: 'Fredoka One';
+            cursor: pointer;
+            box-shadow: 0 10px 0 #e5c336, 0 15px 20px rgba(0,0,0,0.2);
+            z-index: 20;
+        }
+
+        #next-btn:active {
+            transform: translate(-50%, -45%);
+            box-shadow: 0 5px 0 #e5c336, 0 5px 10px rgba(0,0,0,0.2);
+        }
+
+        .color-1 { background: #ff9a9e; } .color-1::before { border-bottom-color: #ff9a9e; }
+        .color-2 { background: #fecfef; color: #333; } .color-2::before { border-bottom-color: #fecfef; }
+        .color-3 { background: #f6d365; color: #333; } .color-3::before { border-bottom-color: #f6d365; }
+        .color-4 { background: #fda085; } .color-4::before { border-bottom-color: #fda085; }
+        .color-5 { background: #a18cd1; } .color-5::before { border-bottom-color: #a18cd1; }
+        .color-6 { background: #84fab0; color: #333; } .color-6::before { border-bottom-color: #84fab0; }
+
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <a href="games_menu.html" class="back-btn">⬅️ Menu</a>
+        <h1>Spelling Balloons 🎈</h1>
+    </div>
+
+    <div class="target-area">
+        <div class="icon" id="target-icon">🤔</div>
+        <div class="word-slots" id="slots">
+            <!-- slots here -->
+        </div>
+    </div>
+
+    <div class="play-area" id="play-area">
+        <button id="next-btn" onclick="nextRound()">Next Word ➡️</button>
+    </div>
+
+    <script>
+        const vocab = [
+            { word: 'ill', emoji: '🤒' },
+            { word: 'sick', emoji: '🤢' },
+            { word: 'cold', emoji: '🤧' },
+            { word: 'hurt', emoji: '🩹' },
+            { word: 'cough', emoji: '😷' }
+            // Keeping to shorter words for the spelling game so it's easier for kids
+        ];
+
+        let currentWord = "";
+        let currentIndex = 0;
+        let balloonInterval;
+        const synth = window.speechSynthesis;
+
+        function speak(text) {
+            if(synth.speaking) synth.cancel();
+            let utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 0.8;
+            synth.speak(utterance);
+        }
+
+        function shuffle(array) { array.sort(() => Math.random() - 0.5); }
+
+        function startRound() {
+            document.getElementById('next-btn').style.display = 'none';
+            
+            // Cleanup balloons
+            const oldBalloons = document.querySelectorAll('.balloon');
+            oldBalloons.forEach(b => b.remove());
+            clearInterval(balloonInterval);
+
+            // Setup target word
+            let randomVocab = vocab[Math.floor(Math.random() * vocab.length)];
+            currentWord = randomVocab.word;
+            currentIndex = 0;
+
+            document.getElementById('target-icon').innerText = randomVocab.emoji;
+
+            const slotsContainer = document.getElementById('slots');
+            slotsContainer.innerHTML = '';
+            for(let i=0; i<currentWord.length; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'slot';
+                slot.id = 'slot-' + i;
+                slotsContainer.appendChild(slot);
+            }
+
+            speak(currentWord);
+
+            // Spawn balloons
+            balloonInterval = setInterval(spawnBalloon, 1800);
+        }
+
+        function spawnBalloon() {
+            if (currentIndex >= currentWord.length) return;
+
+            const playArea = document.getElementById('play-area');
+            const balloon = document.createElement('div');
+            
+            // 70% chance to spawn the needed letter, 30% random
+            let letterToSpawn;
+            if (Math.random() < 0.7) {
+                letterToSpawn = currentWord[currentIndex];
+            } else {
+                const alphabet = "abcdefghijklmnopqrstuvwxyz";
+                letterToSpawn = alphabet[Math.floor(Math.random() * alphabet.length)];
+            }
+
+            const colors = ['color-1', 'color-2', 'color-3', 'color-4', 'color-5', 'color-6'];
+            let randomColor = colors[Math.floor(Math.random() * colors.length)];
+
+            balloon.className = `balloon ${randomColor}`;
+            balloon.innerText = letterToSpawn;
+
+            // Random horizontal position
+            const leftPos = 10 + Math.random() * 80; // 10% to 90%
+            balloon.style.left = leftPos + '%';
+            
+            // Random speed
+            const duration = 10 + Math.random() * 6; // 10s to 16s
+            balloon.style.animationDuration = duration + 's';
+
+            balloon.onclick = function() {
+                if (this.classList.contains('popped')) return;
+
+                if (letterToSpawn === currentWord[currentIndex]) {
+                    // Correct!
+                    speak(letterToSpawn);
+                    this.classList.add('popped');
+                    document.getElementById('slot-' + currentIndex).innerText = letterToSpawn;
+                    currentIndex++;
+                    
+                    // Check if word is complete
+                    if (currentIndex >= currentWord.length) {
+                        clearInterval(balloonInterval);
+                        speak("Great! " + currentWord);
+                        setTimeout(() => {
+                            document.getElementById('next-btn').style.display = 'block';
+                        }, 1000);
+                    }
+                } else {
+                    // Wrong! Just pop it with no effect or a small error sound
+                    this.classList.add('popped');
+                }
+            };
+
+            playArea.appendChild(balloon);
+
+            // Cleanup off-screen balloons
+            setTimeout(() => {
+                if(balloon.parentNode) balloon.remove();
+            }, duration * 1000);
+        }
+
+        function nextRound() {
+            startRound();
+        }
+
+        // Init
+        setTimeout(startRound, 500);
+
+    </script>
+</body>
+</html>

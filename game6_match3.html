@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Word Match-3</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@600;800&display=swap');
+
+        * { box-sizing: border-box; user-select: none; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #fccb90 0%, #d57eeb 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 90%;
+            max-width: 800px;
+            margin-top: 20px;
+        }
+
+        .back-btn {
+            text-decoration: none;
+            color: white;
+            background: rgba(0,0,0,0.2);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .back-btn:hover { background: rgba(0,0,0,0.4); }
+
+        h1 {
+            font-family: 'Fredoka One', cursive;
+            color: white;
+            text-shadow: 2px 2px 0 rgba(0,0,0,0.2);
+            margin: 0;
+            font-size: 2rem;
+        }
+
+        .hud {
+            background: rgba(255,255,255,0.9);
+            padding: 10px 30px;
+            border-radius: 20px;
+            margin-top: 15px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .target-text {
+            font-size: 1.5rem;
+            color: #333;
+            font-weight: bold;
+        }
+
+        .target-word {
+            color: #d35400;
+            font-family: 'Fredoka One', cursive;
+            font-size: 1.8rem;
+            text-transform: lowercase;
+        }
+
+        .progress-bar {
+            width: 200px;
+            height: 20px;
+            background: #ecf0f1;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #2ecc71;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .game-board {
+            width: 420px;
+            height: 420px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 15px;
+            padding: 10px;
+            margin-top: 20px;
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            grid-template-rows: repeat(6, 1fr);
+            gap: 5px;
+            position: relative;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.1);
+        }
+
+        .tile {
+            background: white;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2.5rem;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #bdc3c7;
+            transition: transform 0.2s, top 0.3s, left 0.3s, background 0.2s, opacity 0.2s;
+            position: relative;
+            z-index: 1;
+        }
+
+        .tile:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #bdc3c7;
+        }
+
+        .tile.selected {
+            background: #fff9c4;
+            transform: scale(1.1);
+            box-shadow: 0 0 15px #f1c40f;
+            z-index: 10;
+        }
+
+        .tile.popping {
+            animation: pop 0.3s forwards;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.3); opacity: 1; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+
+        /* Confetti overlay */
+        #confetti {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        /* Win Modal */
+        #win-modal {
+            display: none;
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 40px;
+            border-radius: 30px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            z-index: 200;
+            animation: bounceIn 0.5s;
+        }
+
+        @keyframes bounceIn {
+            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+            70% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+
+        #win-modal h2 {
+            font-family: 'Fredoka One', cursive;
+            color: #2ecc71;
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+
+        #win-modal button {
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            border: none;
+            border-radius: 30px;
+            background: #3498db;
+            color: white;
+            font-weight: bold;
+            font-family: 'Fredoka One';
+            cursor: pointer;
+            box-shadow: 0 5px 0 #2980b9;
+        }
+        #win-modal button:active {
+            transform: translateY(5px);
+            box-shadow: none;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <a href="games_menu.html" class="back-btn">⬅️ Menu</a>
+        <h1>Word Match-3 💎</h1>
+    </div>
+
+    <div class="hud">
+        <div class="target-text">Target:</div>
+        <div class="target-word" id="target-display">sick (🤢)</div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <div class="target-text" id="count-display">0/10</div>
+    </div>
+
+    <div class="game-board" id="board">
+        <!-- Tiles generated by JS -->
+    </div>
+
+    <div id="win-modal">
+        <h2>Great Job! 🎉</h2>
+        <button onclick="startLevel()">Next Level</button>
+    </div>
+
+    <script>
+        const width = 6;
+        const board = document.getElementById('board');
+        let grid = [];
+        let selectedTile = null;
+        let isAnimating = false;
+
+        const synth = window.speechSynthesis;
+
+        const vocab = [
+            { word: 'ill', emoji: '🤒' },
+            { word: 'sick', emoji: '🤢' },
+            { word: 'cold', emoji: '🤧' },
+            { word: 'hurt', emoji: '🩹' },
+            { word: 'toothache', emoji: '🦷' }
+        ];
+
+        // Level State
+        let currentTarget;
+        let targetCount = 0;
+        const TARGET_MAX = 10;
+
+        function speak(text) {
+            if(synth.speaking) synth.cancel();
+            let utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 0.9;
+            synth.speak(utterance);
+        }
+
+        function getComponentSize(startR, startC, word) {
+            let visited = new Set();
+            let queue = [{r: startR, c: startC}];
+            visited.add(startR + "," + startC);
+            let count = 0;
+            
+            while(queue.length > 0) {
+                let curr = queue.shift();
+                count++;
+                let dirs = [[-1,0], [1,0], [0,-1], [0,1]];
+                for (let d of dirs) {
+                    let nr = curr.r + d[0];
+                    let nc = curr.c + d[1];
+                    if (nr >= 0 && nr < width && nc >= 0 && nc < width && grid[nr] && grid[nr][nc]) {
+                        if (grid[nr][nc].dataset && grid[nr][nc].dataset.word === word) {
+                            let key = nr + "," + nc;
+                            if (!visited.has(key)) {
+                                visited.add(key);
+                                queue.push({r: nr, c: nc});
+                            }
+                        }
+                    }
+                }
+            }
+            return count;
+        }
+
+        function createBoard() {
+            board.innerHTML = '';
+            grid = [];
+            for (let r = 0; r < width; r++) {
+                grid[r] = [];
+                for (let c = 0; c < width; c++) {
+                    let randomItem;
+                    // Prevent any connected component of size >= 3 on startup
+                    do {
+                        randomItem = vocab[Math.floor(Math.random() * vocab.length)];
+                        grid[r][c] = { dataset: { word: randomItem.word } };
+                    } while (getComponentSize(r, c, randomItem.word) >= 3);
+
+                    let tile = document.createElement('div');
+                    tile.classList.add('tile');
+                    tile.innerText = randomItem.emoji;
+                    tile.dataset.word = randomItem.word;
+                    tile.dataset.r = r;
+                    tile.dataset.c = c;
+                    
+                    // Positioning for swap animations
+                    tile.style.gridRowStart = r + 1;
+                    tile.style.gridColumnStart = c + 1;
+
+                    tile.addEventListener('click', () => handleTileClick(tile));
+
+                    grid[r][c] = tile;
+                    board.appendChild(tile);
+                }
+            }
+
+            // Ensure there is at least one possible move
+            if (!hasPossibleMoves()) {
+                createBoard();
+            }
+        }
+
+        function checkPotentialMatch(r1, c1, r2, c2) {
+            let w1 = grid[r1][c1].dataset.word;
+            let w2 = grid[r2][c2].dataset.word;
+            
+            grid[r1][c1].dataset.word = w2;
+            grid[r2][c2].dataset.word = w1;
+
+            let size1 = getComponentSize(r1, c1, w2);
+            let size2 = getComponentSize(r2, c2, w1);
+
+            grid[r1][c1].dataset.word = w1;
+            grid[r2][c2].dataset.word = w1; // Fixed: Needs to be w1
+            
+            grid[r2][c2].dataset.word = w2; // Correct swap back
+
+            return size1 >= 3 || size2 >= 3;
+        }
+
+        function hasPossibleMoves() {
+            for (let r = 0; r < width; r++) {
+                for (let c = 0; c < width; c++) {
+                    if (c + 1 < width && checkPotentialMatch(r, c, r, c + 1)) return true;
+                    if (r + 1 < width && checkPotentialMatch(r, c, r + 1, c)) return true;
+                }
+            }
+            return false;
+        }
+
+        function startLevel() {
+            document.getElementById('win-modal').style.display = 'none';
+            currentTarget = vocab[Math.floor(Math.random() * vocab.length)];
+            targetCount = 0;
+            
+            document.getElementById('target-display').innerText = `${currentTarget.word} (${currentTarget.emoji})`;
+            updateProgress();
+            
+            createBoard();
+            speak(`Find ${currentTarget.word}`);
+        }
+
+        function updateProgress() {
+            document.getElementById('count-display').innerText = `${targetCount}/${TARGET_MAX}`;
+            document.getElementById('progress-fill').style.width = `${(targetCount / TARGET_MAX) * 100}%`;
+
+            if (targetCount >= TARGET_MAX) {
+                setTimeout(() => {
+                    document.getElementById('win-modal').style.display = 'block';
+                    speak("You did it! Level complete.");
+                }, 1000);
+            }
+        }
+
+        async function handleTileClick(tile) {
+            if (isAnimating) return;
+
+            if (!selectedTile) {
+                selectedTile = tile;
+                tile.classList.add('selected');
+            } else {
+                if (selectedTile === tile) {
+                    selectedTile.classList.remove('selected');
+                    selectedTile = null;
+                    return;
+                }
+
+                let r1 = parseInt(selectedTile.dataset.r);
+                let c1 = parseInt(selectedTile.dataset.c);
+                let r2 = parseInt(tile.dataset.r);
+                let c2 = parseInt(tile.dataset.c);
+
+                let isAdjacent = (Math.abs(r1 - r2) + Math.abs(c1 - c2) === 1);
+
+                if (isAdjacent) {
+                    selectedTile.classList.remove('selected');
+                    isAnimating = true;
+
+                    // Swap visually
+                    await swapTiles(selectedTile, tile);
+
+                    // Check match
+                    let matches = findMatches();
+                    if (matches.length > 0) {
+                        await processMatches(matches);
+                    } else {
+                        // Swap back
+                        await swapTiles(selectedTile, tile);
+                        isAnimating = false;
+                    }
+                } else {
+                    selectedTile.classList.remove('selected');
+                    selectedTile = tile;
+                    tile.classList.add('selected');
+                }
+                
+                if(!isAnimating) selectedTile = null;
+            }
+        }
+
+        function swapTiles(t1, t2) {
+            return new Promise(resolve => {
+                let r1 = t1.dataset.r, c1 = t1.dataset.c;
+                let r2 = t2.dataset.r, c2 = t2.dataset.c;
+
+                // update DOM positions
+                t1.style.gridRowStart = parseInt(r2) + 1;
+                t1.style.gridColumnStart = parseInt(c2) + 1;
+                t2.style.gridRowStart = parseInt(r1) + 1;
+                t2.style.gridColumnStart = parseInt(c1) + 1;
+
+                // update grid array
+                grid[r1][c1] = t2;
+                grid[r2][c2] = t1;
+
+                // update dataset
+                t1.dataset.r = r2; t1.dataset.c = c2;
+                t2.dataset.r = r1; t2.dataset.c = c1;
+
+                setTimeout(resolve, 300); // match transition time
+            });
+        }
+
+        function findMatches() {
+            let matchedTiles = new Set();
+            let visited = new Set();
+
+            for (let r = 0; r < width; r++) {
+                for (let c = 0; c < width; c++) {
+                    let tile = grid[r][c];
+                    let word = tile.dataset.word;
+                    if (!word) continue;
+
+                    let key = r + "," + c;
+                    if (visited.has(key)) continue;
+
+                    let component = [];
+                    let queue = [{r: r, c: c}];
+                    visited.add(key);
+
+                    while (queue.length > 0) {
+                        let curr = queue.shift();
+                        component.push(grid[curr.r][curr.c]);
+
+                        let dirs = [[-1,0], [1,0], [0,-1], [0,1]];
+                        for (let d of dirs) {
+                            let nr = curr.r + d[0];
+                            let nc = curr.c + d[1];
+                            if (nr >= 0 && nr < width && nc >= 0 && nc < width) {
+                                let nTile = grid[nr][nc];
+                                let nKey = nr + "," + nc;
+                                if (!visited.has(nKey) && nTile.dataset.word === word) {
+                                    visited.add(nKey);
+                                    queue.push({r: nr, c: nc});
+                                }
+                            }
+                        }
+                    }
+
+                    if (component.length >= 3) {
+                        component.forEach(t => matchedTiles.add(t));
+                    }
+                }
+            }
+
+            return Array.from(matchedTiles);
+        }
+
+        async function processMatches(matches) {
+            // Read the word of the first match found
+            if (matches.length > 0) {
+                let matchWord = matches[0].dataset.word;
+                speak(matchWord);
+
+                // Update targets if it matches current target
+                if (matchWord === currentTarget.word) {
+                    targetCount += matches.length;
+                    updateProgress();
+                }
+            }
+
+            // Animate popping
+            matches.forEach(t => {
+                t.classList.add('popping');
+                t.dataset.word = ''; // clear data so it drops
+            });
+
+            await new Promise(resolve => setTimeout(resolve, 300)); // wait for pop animation
+
+            matches.forEach(t => t.remove());
+
+            // Drop down and refill
+            await dropTiles();
+
+            // Check cascades
+            let newMatches = findMatches();
+            if (newMatches.length > 0) {
+                await processMatches(newMatches);
+            } else {
+                isAnimating = false;
+                selectedTile = null;
+
+                if (!hasPossibleMoves()) {
+                    // Reshuffle if no moves are left
+                    speak("Reshuffling!");
+                    setTimeout(() => {
+                        createBoard();
+                    }, 500);
+                }
+            }
+        }
+
+        function dropTiles() {
+            return new Promise(resolve => {
+                let moved = false;
+
+                // Drop existing tiles
+                for (let c = 0; c < width; c++) {
+                    for (let r = width - 1; r >= 0; r--) {
+                        if (!grid[r][c].dataset.word) {
+                            // Empty space, look up for a tile to drop
+                            for (let k = r - 1; k >= 0; k--) {
+                                if (grid[k][c].dataset.word) {
+                                    // Swap in array
+                                    let temp = grid[r][c];
+                                    grid[r][c] = grid[k][c];
+                                    grid[k][c] = temp;
+
+                                    let tile = grid[r][c];
+                                    tile.dataset.r = r;
+                                    tile.style.gridRowStart = r + 1;
+                                    moved = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Fill empty top spaces with new tiles
+                for (let c = 0; c < width; c++) {
+                    for (let r = 0; r < width; r++) {
+                        if (!grid[r][c].dataset.word) {
+                            let randomItem = vocab[Math.floor(Math.random() * vocab.length)];
+                            
+                            let tile = document.createElement('div');
+                            tile.classList.add('tile');
+                            tile.innerText = randomItem.emoji;
+                            tile.dataset.word = randomItem.word;
+                            tile.dataset.r = r;
+                            tile.dataset.c = c;
+                            
+                            // Animate from top
+                            tile.style.gridRowStart = 1;
+                            tile.style.gridColumnStart = c + 1;
+                            tile.style.transform = 'translateY(-100px)';
+                            tile.style.opacity = '0';
+
+                            tile.addEventListener('click', () => handleTileClick(tile));
+                            
+                            grid[r][c].remove(); // remove old empty div
+                            grid[r][c] = tile;
+                            board.appendChild(tile);
+
+                            // Trigger reflow then animate to correct place
+                            setTimeout(() => {
+                                tile.style.transform = 'translateY(0)';
+                                tile.style.opacity = '1';
+                                tile.style.gridRowStart = r + 1;
+                            }, 50);
+                            moved = true;
+                        }
+                    }
+                }
+
+                setTimeout(resolve, moved ? 300 : 0);
+            });
+        }
+
+        // Init
+        startLevel();
+
+    </script>
+</body>
+</html>

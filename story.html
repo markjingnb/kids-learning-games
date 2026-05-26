@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timmy's Sick Day - Story</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap');
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .book {
+            background: white;
+            width: 95%;
+            max-width: 800px;
+            height: 85vh;
+            border-radius: 40px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 10px solid #fff;
+        }
+
+        .scene {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+            text-align: center;
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            opacity: 0;
+            transition: all 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            transform: translateX(100%) scale(0.8);
+            background: #fff;
+            border-radius: 30px;
+        }
+
+        .scene.active {
+            opacity: 1;
+            transform: translateX(0) scale(1);
+            z-index: 5;
+        }
+
+        .scene.prev {
+            transform: translateX(-100%) scale(0.8);
+            opacity: 0;
+        }
+
+        .emoji-container {
+            font-size: 9rem;
+            margin-bottom: 30px;
+            animation: float 3s ease-in-out infinite;
+            filter: drop-shadow(0 15px 15px rgba(0,0,0,0.1));
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-15px) rotate(5deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+
+        .text-box {
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 25px;
+            border: 5px dashed #ff9a9e;
+            font-size: 2.2rem;
+            color: #444;
+            margin-bottom: 70px;
+            line-height: 1.6;
+            position: relative;
+            box-shadow: 0 10px 20px rgba(255, 154, 158, 0.1);
+            width: 90%;
+        }
+        
+        .text-box::after {
+            content: '';
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 0 20px 20px 20px;
+            border-style: solid;
+            border-color: transparent transparent #ffffff transparent;
+            z-index: 2;
+        }
+
+        .text-box::before {
+            content: '';
+            position: absolute;
+            top: -28px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 0 24px 24px 24px;
+            border-style: solid;
+            border-color: transparent transparent #ff9a9e transparent;
+        }
+
+        .vocab {
+            color: #ff0844;
+            font-weight: 900;
+            background: #ffe53b;
+            padding: 2px 12px;
+            border-radius: 12px;
+            display: inline-block;
+            transform: rotate(-3deg);
+            box-shadow: 2px 4px 0 rgba(0,0,0,0.1);
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            z-index: 10;
+        }
+
+        button {
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            font-weight: 900;
+            font-family: inherit;
+            color: white;
+            background: #ff758c;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #d9536a, 0 15px 20px rgba(0,0,0,0.2);
+            transition: all 0.1s;
+        }
+
+        button:hover {
+            transform: translateY(2px);
+            box-shadow: 0 6px 0 #d9536a, 0 10px 15px rgba(0,0,0,0.2);
+            background: #ff8fa0;
+        }
+
+        button:active {
+            transform: translateY(8px);
+            box-shadow: 0 0 0 #d9536a, 0 5px 5px rgba(0,0,0,0.2);
+        }
+
+        .btn-play {
+            background: #4facfe;
+            box-shadow: 0 8px 0 #2882d4, 0 15px 20px rgba(0,0,0,0.2);
+        }
+        .btn-play:hover {
+            background: #6bc1ff;
+            box-shadow: 0 6px 0 #2882d4, 0 10px 15px rgba(0,0,0,0.2);
+        }
+        .btn-play:active {
+            box-shadow: 0 0 0 #2882d4, 0 5px 5px rgba(0,0,0,0.2);
+        }
+
+        .progress {
+            position: absolute;
+            top: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 1.5rem;
+            color: #ff9a9e;
+            font-weight: 900;
+            z-index: 10;
+            background: white;
+            padding: 5px 20px;
+            border-radius: 20px;
+            border: 3px dashed #ff9a9e;
+        }
+
+        #start-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255, 255, 255, 0.95);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 30px;
+        }
+
+        #start-overlay h1 {
+            font-size: 4rem;
+            color: #ff0844;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .btn-start {
+            font-size: 2rem;
+            padding: 20px 60px;
+            background: #00c9ff;
+            box-shadow: 0 10px 0 #0087ab, 0 20px 30px rgba(0,0,0,0.2);
+        }
+        .btn-start:hover {
+            box-shadow: 0 8px 0 #0087ab, 0 15px 20px rgba(0,0,0,0.2);
+        }
+        .btn-start:active {
+            box-shadow: 0 0 0 #0087ab, 0 5px 10px rgba(0,0,0,0.2);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="book" id="book">
+        
+        <div id="start-overlay">
+            <h1>Timmy's Sick Day</h1>
+            <button class="btn-start" id="btnStart">Let's Read! 📖</button>
+        </div>
+
+        <div class="progress" id="progress">1 / 8</div>
+        <!-- Scenes will be injected here -->
+        
+        <div class="controls">
+            <button id="btnPrev">⬅️ Back</button>
+            <button class="btn-play" id="btnPlay">🔊 Listen</button>
+            <button id="btnNext">Next ➡️</button>
+        </div>
+    </div>
+
+    <script>
+        // Story Data Structure with targeted vocabulary marked with {}
+        const storyData = [
+            {
+                emoji: "🐻🛌",
+                text: "One morning, little Timmy bear felt very {ill} and {sick}.",
+                bg: "#fff0f0"
+            },
+            {
+                emoji: "🤕",
+                text: "\"Oh no,\" he said. \"My head hurts, I have a {headache}!\"",
+                bg: "#fff6e5"
+            },
+            {
+                emoji: "👂💥",
+                text: "\"And my ear hurts too, I have an {earache}!\"",
+                bg: "#e5f9ff"
+            },
+            {
+                emoji: "🤧😷",
+                text: "\"Achoo! I think I caught a {cold}. And I have a bad {cough}.\"",
+                bg: "#e5ffe5"
+            },
+            {
+                emoji: "🦷🍬",
+                text: "Timmy also ate too much candy. \"Ouch! I have a {toothache}, my teeth {hurt}!\"",
+                bg: "#ffe5f2"
+            },
+            {
+                emoji: "🤢",
+                text: "\"And my tummy hurts, I have a {stomach-ache}.\"",
+                bg: "#f2ffe5"
+            },
+            {
+                emoji: "🦉🌡️",
+                text: "Doctor Owl checked him. \"You have a high {temperature}! You need some rest.\"",
+                bg: "#e5e5ff"
+            },
+            {
+                emoji: "🌟🐻",
+                text: "After taking medicine and sleeping, Timmy was happy and healthy again!",
+                bg: "#fffbe5"
+            }
+        ];
+
+        let currentScene = 0;
+        const synth = window.speechSynthesis;
+        let voices = [];
+
+        // Load voices
+        function populateVoices() {
+            voices = synth.getVoices();
+        }
+        populateVoices();
+        if (speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = populateVoices;
+        }
+
+        // Render the HTML for the scenes
+        function createScenes() {
+            const book = document.getElementById('book');
+            const controls = document.querySelector('.controls');
+
+            storyData.forEach((scene, index) => {
+                const div = document.createElement('div');
+                div.className = `scene ${index === 0 ? 'active' : ''}`;
+                div.style.backgroundColor = scene.bg;
+                
+                // Replace {} with styled spans
+                const formattedText = scene.text.replace(/\{([^}]+)\}/g, '<span class="vocab">$1</span>');
+                // Remove {} for the speech engine text
+                const plainText = scene.text.replace(/\{([^}]+)\}/g, '$1'); 
+
+                div.dataset.speech = plainText;
+
+                div.innerHTML = `
+                    <div class="emoji-container">${scene.emoji}</div>
+                    <div class="text-box">${formattedText}</div>
+                `;
+                
+                // Insert scenes before the controls
+                book.insertBefore(div, controls);
+            });
+        }
+
+        // Update active scene classes
+        function updateScenes() {
+            const scenes = document.querySelectorAll('.scene');
+            scenes.forEach((scene, index) => {
+                scene.classList.remove('active', 'prev');
+                if (index === currentScene) {
+                    scene.classList.add('active');
+                } else if (index < currentScene) {
+                    scene.classList.add('prev');
+                }
+            });
+            document.getElementById('progress').innerText = `${currentScene + 1} / ${storyData.length}`;
+            
+            // Auto play audio when scene changes
+            playAudio();
+        }
+
+        // Play the text-to-speech
+        function playAudio() {
+            if (synth.speaking) {
+                synth.cancel();
+            }
+            
+            const scenes = document.querySelectorAll('.scene');
+            const textToSpeak = scenes[currentScene].dataset.speech;
+            
+            const utterThis = new SpeechSynthesisUtterance(textToSpeak);
+            
+            // Try to find a good friendly English voice
+            const enVoice = voices.find(v => v.name.includes('Google') && v.lang.includes('en-US')) || 
+                            voices.find(v => v.lang.includes('en-US')) || 
+                            voices.find(v => v.lang.startsWith('en'));
+                            
+            if (enVoice) {
+                utterThis.voice = enVoice;
+            }
+            
+            utterThis.rate = 0.75; // Slower speed for kids
+            utterThis.pitch = 1.1; // Slightly higher pitch for storytelling
+            
+            synth.speak(utterThis);
+        }
+
+        // Event Listeners
+        document.getElementById('btnNext').addEventListener('click', () => {
+            if (currentScene < storyData.length - 1) {
+                currentScene++;
+                updateScenes();
+            }
+        });
+
+        document.getElementById('btnPrev').addEventListener('click', () => {
+            if (currentScene > 0) {
+                currentScene--;
+                updateScenes();
+            }
+        });
+
+        document.getElementById('btnPlay').addEventListener('click', playAudio);
+
+        // Start button logic to bypass autoplay restrictions
+        document.getElementById('btnStart').addEventListener('click', () => {
+            document.getElementById('start-overlay').style.display = 'none';
+            playAudio(); // Autoplay first scene
+        });
+
+        // Initialize the book
+        createScenes();
+    </script>
+</body>
+</html>

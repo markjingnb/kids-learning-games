@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Listen & Choose Game</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@600;800&display=swap');
+
+        * { box-sizing: border-box; user-select: none; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 90%;
+            max-width: 800px;
+            margin-top: 20px;
+        }
+
+        .back-btn {
+            text-decoration: none;
+            color: white;
+            background: rgba(255,255,255,0.3);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        .back-btn:hover { background: rgba(255,255,255,0.5); }
+
+        h1 {
+            font-family: 'Fredoka One', cursive;
+            color: white;
+            text-shadow: 2px 2px 0 rgba(0,0,0,0.2);
+            margin: 0;
+        }
+
+        .stats {
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            background: rgba(0,0,0,0.1);
+            padding: 10px 20px;
+            border-radius: 20px;
+        }
+
+        .play-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 40px;
+            width: 100%;
+        }
+
+        .btn-play-audio {
+            background: #4facfe;
+            border: 8px solid white;
+            color: white;
+            font-size: 4rem;
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            transition: all 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: pulse 2s infinite;
+        }
+
+        .btn-play-audio:hover { transform: scale(1.1); }
+        .btn-play-audio:active { transform: scale(0.95); }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(79, 172, 254, 0.7); }
+            70% { box-shadow: 0 0 0 30px rgba(79, 172, 254, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(79, 172, 254, 0); }
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-top: 50px;
+            max-width: 600px;
+            width: 90%;
+        }
+
+        .option-card {
+            background: white;
+            border-radius: 30px;
+            padding: 30px;
+            font-size: 5rem;
+            text-align: center;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            transition: all 0.2s;
+            border: 6px solid transparent;
+        }
+
+        .option-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.2);
+        }
+
+        .option-card.correct { border-color: #92FE9D; background: #e5ffe5; animation: bounce 0.5s; }
+        .option-card.wrong { border-color: #ff6b6b; background: #fff0f0; animation: shake 0.5s; }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {transform: translateY(0);}
+            40% {transform: translateY(-20px);}
+            60% {transform: translateY(-10px);}
+        }
+
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            50% { transform: translateX(10px); }
+            75% { transform: translateX(-10px); }
+            100% { transform: translateX(0); }
+        }
+
+        #next-btn {
+            display: none;
+            margin-top: 30px;
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            border: none;
+            border-radius: 30px;
+            background: #92FE9D;
+            color: #333;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <a href="games_menu.html" class="back-btn">⬅️ Menu</a>
+        <h1>Listen & Choose</h1>
+        <div class="stats">Score: <span id="score">0</span></div>
+    </div>
+
+    <div class="play-area">
+        <button class="btn-play-audio" id="playBtn" onclick="playCurrentWord()">🔊</button>
+        <p style="color:white; font-size: 1.2rem; margin-top:10px;">Click to listen!</p>
+        
+        <div class="options-grid" id="options">
+            <!-- options generated here -->
+        </div>
+
+        <button id="next-btn" onclick="nextRound()">Next Round ➡️</button>
+    </div>
+
+    <script>
+        const vocab = [
+            { word: 'ill', emoji: '🤒' },
+            { word: 'sick', emoji: '🤢' },
+            { word: 'headache', emoji: '🤕' },
+            { word: 'toothache', emoji: '🦷' },
+            { word: 'cold', emoji: '🤧' },
+            { word: 'cough', emoji: '😷' },
+            { word: 'earache', emoji: '👂' },
+            { word: 'hurt', emoji: '🩹' },
+            { word: 'temperature', emoji: '🌡️' },
+            { word: 'stomach-ache', emoji: '😫' }
+        ];
+
+        let currentWordObj;
+        let score = 0;
+        let roundActive = false;
+        const synth = window.speechSynthesis;
+
+        function shuffle(array) { array.sort(() => Math.random() - 0.5); }
+
+        function speak(text, callback) {
+            if(synth.speaking) synth.cancel();
+            let utterance = new SpeechSynthesisUtterance(text);
+            let voices = synth.getVoices();
+            let enVoice = voices.find(v => v.lang.includes('en-US')) || voices.find(v => v.lang.startsWith('en'));
+            if(enVoice) utterance.voice = enVoice;
+            utterance.rate = 0.8;
+            
+            if (callback) {
+                utterance.onend = callback;
+            }
+            synth.speak(utterance);
+        }
+
+        function playCurrentWord() {
+            if(currentWordObj) {
+                speak(currentWordObj.word);
+            }
+        }
+
+        function generateRound() {
+            document.getElementById('next-btn').style.display = 'none';
+            roundActive = true;
+            
+            shuffle(vocab);
+            let options = vocab.slice(0, 4);
+            currentWordObj = options[Math.floor(Math.random() * 4)];
+            
+            const optionsContainer = document.getElementById('options');
+            optionsContainer.innerHTML = '';
+            
+            options.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'option-card';
+                card.innerText = item.emoji;
+                card.onclick = () => checkAnswer(card, item.word);
+                optionsContainer.appendChild(card);
+            });
+
+            // Automatically play sound for new round (requires user interaction first generally, but button is prominent)
+            // setTimeout(playCurrentWord, 500); 
+        }
+
+        function checkAnswer(cardElement, chosenWord) {
+            if (!roundActive) return;
+
+            if (chosenWord === currentWordObj.word) {
+                // Correct
+                roundActive = false;
+                cardElement.classList.add('correct');
+                score += 10;
+                document.getElementById('score').innerText = score;
+                speak("Correct! " + currentWordObj.word);
+                
+                // Disable other cards
+                Array.from(document.getElementById('options').children).forEach(c => {
+                    if(c !== cardElement) c.style.opacity = '0.5';
+                });
+
+                document.getElementById('next-btn').style.display = 'block';
+            } else {
+                // Wrong
+                cardElement.classList.add('wrong');
+                speak("Try again!");
+                setTimeout(() => cardElement.classList.remove('wrong'), 500);
+            }
+        }
+
+        function nextRound() {
+            generateRound();
+            playCurrentWord();
+        }
+
+        // Init
+        generateRound();
+
+    </script>
+</body>
+</html>

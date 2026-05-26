@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vocabulary: What's the matter?</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+            background: radial-gradient(circle at top right, #1a0b2e, #4b1d52, #111);
+            background-attachment: fixed;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 20px;
+            text-align: center;
+            width: 100%;
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            margin-bottom: 10px;
+            text-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+            background: linear-gradient(90deg, #00C9FF 0%, #92FE9D 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 50px;
+            animation: fadeInDown 0.8s ease-out 0.2s backwards;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 30px;
+            padding: 20px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 40px 20px 50px 20px; /* bottom padding for sound wave */
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            opacity: 0;
+            animation: fadeInUp 0.6s ease-out forwards;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 60%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            pointer-events: none;
+        }
+
+        .card:hover {
+            transform: translateY(-15px) scale(1.05);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5), 0 0 25px rgba(146, 254, 157, 0.2);
+            border-color: rgba(146, 254, 157, 0.4);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .card:hover::before {
+            opacity: 1;
+        }
+
+        .icon {
+            font-size: 4.5rem;
+            margin-bottom: 20px;
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: inline-block;
+            filter: drop-shadow(0 10px 10px rgba(0,0,0,0.3));
+        }
+
+        .card:hover .icon {
+            transform: scale(1.2) rotate(10deg);
+        }
+
+        .word {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+            color: #ffffff;
+            transition: color 0.3s;
+        }
+        
+        .card:hover .word {
+            color: #92FE9D;
+        }
+
+        .meaning {
+            font-size: 1.1rem;
+            color: rgba(255, 255, 255, 0.6);
+            font-weight: 300;
+            transition: color 0.3s;
+        }
+
+        .card:hover .meaning {
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        /* Sound wave animation */
+        .sound-wave {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: flex-end;
+            gap: 4px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            height: 20px;
+        }
+
+        .card:hover .sound-wave {
+            opacity: 1;
+        }
+
+        .bar {
+            width: 4px;
+            height: 4px;
+            background: #92FE9D;
+            border-radius: 4px;
+            animation: none;
+        }
+
+        .card:hover .bar {
+            animation: bounce 0.5s infinite alternate;
+        }
+
+        .bar:nth-child(2) { animation-delay: 0.1s; }
+        .bar:nth-child(3) { animation-delay: 0.2s; }
+        .bar:nth-child(4) { animation-delay: 0.3s; }
+        .bar:nth-child(5) { animation-delay: 0.4s; }
+
+        @keyframes bounce {
+            0% { height: 4px; }
+            100% { height: 20px; }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Toast Notification */
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #fff;
+            text-align: center;
+            border-radius: 50px;
+            padding: 16px;
+            position: fixed;
+            z-index: 1;
+            bottom: 30px;
+            font-size: 1rem;
+            opacity: 0;
+            transition: opacity 0.3s, bottom 0.3s, visibility 0.3s;
+        }
+
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+            bottom: 50px;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>What's the matter?</h1>
+        <p class="subtitle">Hover over any card to hear its pronunciation 🔊</p>
+        
+        <div class="grid">
+            <!-- Word Cards -->
+            <div class="card" style="animation-delay: 0.1s" data-word="ill">
+                <div class="icon">🤒</div>
+                <div class="word">ill</div>
+                <div class="meaning">生病的</div>
+                <div class="sound-wave">
+                    <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                </div>
+            </div>
+            
+            <div class="card" style="animation-delay: 0.2s" data-word="sick">
+                <div class="icon">🤢</div>
+                <div class="word">sick</div>
+                <div class="meaning">生病的</div>
+                <div class="sound-wave">
+                    <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                </div>
+            </div>
+
+            <div class="card" style="animation-delay: 0.3s" data-word="headache">
+                <div class="icon">🤕</div>
+                <div class="word">headache</div>
+                <div class="meaning">头痛</div>
+                <div class="sound-wave">
+                    <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                </div>
+            </div>
+
+            <div class="card" style="animation-delay: 0.4s" data-word="toothache">
+                <div class="icon">🦷</div>
+                <div class="word">toothache</div>
+                <div class="meaning">牙痛</div>
+                <div class="sound-wave">
+                    <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                </div>
+            </div>
+
+            <div class="card" style="animation-delay: 0.5s" data-word="cough">
+                <div class="icon">😷</div>
+                <div class="word">cough</div>
+                <div class="meaning">咳嗽</div>
+                <div class="sound-wave">
+                    <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                </div>
+            </div>
+
+            <div class="card" style="animation-delay: 0.6s" data-word="cold">
+                <div class="icon">🤧</div>
+                <div class="word">cold</div>
+                <div class="meaning">感冒</div>
+                <div class="sound-wave">
+                    <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                </div>
+            </div>
+
+            <div class="card" style="animation-delay: 0.7s" data-word="earache">
+                <div class="icon">👂</div>
+                <div class="word">earache</div>
+                <div class="meaning">耳朵痛</div>
+                <div class="sound-wave">
+                    <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                </div>
+            </div>
+
+            <div class="card" style="animation-delay: 0.8s" data-word="hurt">
+                <div class="icon">🩹</div>
+                <div class="word">hurt</div>
+                <div class="meaning">疼痛 / 受伤</div>
+                <div class="sound-wave">
+                    <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                </div>
+            </div>
+
+            <div class="card" style="animation-delay: 0.9s" data-word="temperature">
+                <div class="icon">🌡️</div>
+                <div class="word">temperature</div>
+                <div class="meaning">发烧 / 体温</div>
+                <div class="sound-wave">
+                    <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                </div>
+            </div>
+
+            <div class="card" style="animation-delay: 1.0s" data-word="stomach ache">
+                <div class="icon">😫</div>
+                <div class="word">stomach-ache</div>
+                <div class="meaning">胃痛 / 肚子痛</div>
+                <div class="sound-wave">
+                    <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast">Audio ready! Hover over cards to listen.</div>
+
+    <script>
+        const cards = document.querySelectorAll('.card');
+        const synth = window.speechSynthesis;
+        let voices = [];
+        let isFirstHover = true;
+
+        // Populate voices and select a natural English one if available
+        function populateVoices() {
+            voices = synth.getVoices();
+        }
+
+        populateVoices();
+        if (speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = populateVoices;
+        }
+
+        // Pre-warm the speech engine on first user interaction to bypass browser autoplay policies
+        document.body.addEventListener('click', () => {
+            if (isFirstHover) {
+                const warmup = new SpeechSynthesisUtterance('');
+                warmup.volume = 0;
+                synth.speak(warmup);
+                isFirstHover = false;
+                showToast("Speaker enabled! Hover over a card.");
+            }
+        }, { once: true });
+
+        cards.forEach(card => {
+            card.addEventListener('mouseenter', () => {
+                const word = card.getAttribute('data-word');
+                
+                // Cancel any currently speaking utterance to avoid overlapping
+                if (synth.speaking) {
+                    synth.cancel();
+                }
+
+                const utterThis = new SpeechSynthesisUtterance(word);
+                
+                // Find a good English voice (US or UK)
+                const enVoice = voices.find(v => 
+                    v.lang.includes('en-US') && v.name.includes('Google') ||
+                    v.lang.includes('en-GB') || 
+                    v.lang.startsWith('en')
+                );
+                
+                if (enVoice) {
+                    utterThis.voice = enVoice;
+                }
+                
+                utterThis.rate = 0.85; // Slightly slower for clear pronunciation
+                utterThis.pitch = 1.0;
+                utterThis.volume = 1.0;
+
+                synth.speak(utterThis);
+            });
+        });
+
+        function showToast(message) {
+            const toast = document.getElementById("toast");
+            toast.innerText = message;
+            toast.className = "show";
+            setTimeout(function(){ toast.className = toast.className.replace("show", ""); }, 3000);
+        }
+    </script>
+</body>
+</html>

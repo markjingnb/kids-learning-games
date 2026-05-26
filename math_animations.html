@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>趣味数学：爬井与爬树动画演示</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap');
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Nunito', 'Microsoft YaHei', sans-serif;
+            background: #f0f2f5;
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header {
+            width: 100%;
+            background: #2c3e50;
+            color: white;
+            padding: 20px 0;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            position: relative;
+        }
+        
+        .header h1 { margin: 0; font-size: 1.8rem; }
+
+        .tabs {
+            display: flex;
+            justify-content: center;
+            margin-top: 20px;
+            gap: 10px;
+        }
+
+        .tab-btn {
+            background: #e0e0e0;
+            border: none;
+            padding: 10px 25px;
+            font-size: 1.2rem;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            color: #555;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            background: #3498db;
+            color: white;
+            box-shadow: 0 4px 10px rgba(52, 152, 219, 0.4);
+        }
+
+        .main-container {
+            display: flex;
+            width: 90%;
+            max-width: 1000px;
+            background: white;
+            border-radius: 20px;
+            margin-top: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            overflow: hidden;
+            min-height: 600px;
+        }
+
+        /* Visualization Area */
+        .vis-area {
+            flex: 1;
+            background: #e8f4f8;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            padding-bottom: 50px;
+            border-right: 2px dashed #bdc3c7;
+        }
+
+        .ruler {
+            position: absolute;
+            left: 20px;
+            bottom: 50px;
+            width: 50px;
+            height: 500px;
+            border-right: 3px solid #34495e;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .mark {
+            position: relative;
+            width: 10px;
+            height: 2px;
+            background: #34495e;
+            align-self: flex-end;
+        }
+        
+        .mark::before {
+            content: attr(data-val) 'm';
+            position: absolute;
+            right: 15px;
+            top: -10px;
+            font-size: 0.9rem;
+            color: #2c3e50;
+            font-weight: bold;
+        }
+
+        .env-object {
+            width: 80px;
+            height: 500px;
+            background: #95a5a6; /* Well color */
+            position: relative;
+            border-radius: 5px;
+            box-shadow: inset 10px 0 20px rgba(0,0,0,0.2);
+        }
+
+        #tree-env {
+            background: #8e44ad;
+            background: linear-gradient(to right, #6b4c3a, #8c6239); /* Tree trunk */
+        }
+
+        .character {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: 0%;
+            font-size: 3rem;
+            transition: bottom 0.8s ease-in-out;
+            z-index: 10;
+        }
+
+        /* Arrows for movement */
+        .arrow-up, .arrow-down {
+            position: absolute;
+            left: 110%;
+            font-size: 1.5rem;
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .arrow-up { color: #2ecc71; top: -30px; animation: floatUp 1s infinite alternate; }
+        .arrow-down { color: #e74c3c; bottom: -30px; animation: floatDown 1s infinite alternate; }
+
+        @keyframes floatUp { from{transform: translateY(5px);} to{transform: translateY(-5px);} }
+        @keyframes floatDown { from{transform: translateY(-5px);} to{transform: translateY(5px);} }
+
+
+        /* Controls & Explanation */
+        .panel {
+            flex: 1.2;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .problem-desc {
+            background: #fdfefe;
+            border-left: 5px solid #f1c40f;
+            padding: 15px;
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            border-radius: 0 10px 10px 0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .controls button {
+            padding: 12px 20px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            color: white;
+            transition: 0.2s;
+        }
+        .btn-step { background: #2ecc71; } .btn-step:hover { background: #27ae60; }
+        .btn-auto { background: #9b59b6; } .btn-auto:hover { background: #8e44ad; }
+        .btn-reset { background: #e74c3c; } .btn-reset:hover { background: #c0392b; }
+        button:disabled { background: #bdc3c7 !important; cursor: not-allowed; }
+
+        .status {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #2980b9;
+            margin-bottom: 10px;
+        }
+
+        .explanation {
+            flex: 1;
+            background: #ecf0f1;
+            border-radius: 10px;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .exp-line {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            opacity: 0.3;
+            transition: opacity 0.5s;
+        }
+        
+        .exp-line.active {
+            opacity: 1;
+            font-weight: bold;
+            color: #e67e22;
+        }
+        
+        .exp-line.done {
+            opacity: 1;
+            color: #34495e;
+        }
+
+        .highlight-box {
+            background: #ffeb3b;
+            padding: 10px;
+            border-radius: 8px;
+            border: 2px solid #f39c12;
+            margin-top: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            display: none;
+            animation: popIn 0.5s;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>趣味数学：爬井与爬树应用题</h1>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" id="tab-snail" onclick="switchTab('snail')">题目一：小蜗牛爬井</button>
+        <button class="tab-btn" id="tab-monkey" onclick="switchTab('monkey')">题目二：猴子爬树</button>
+    </div>
+
+    <div class="main-container">
+        <!-- Visuals -->
+        <div class="vis-area">
+            <div class="ruler" id="ruler">
+                <!-- Marks generated by JS -->
+            </div>
+            
+            <div class="env-object" id="env-box">
+                <div class="character" id="character">🐌
+                    <div class="arrow-up" id="arrow-up">↑</div>
+                    <div class="arrow-down" id="arrow-down">↓</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls & Text -->
+        <div class="panel">
+            <div class="problem-desc" id="problem-text">
+                小蜗牛从 18 米深的井底往上爬，每天白天向上爬 5 米，每天夜里又滑下若干米，第 8 天爬了 4 米爬到井口，那么小蜗牛每天夜里滑下了( )米。
+            </div>
+
+            <div class="controls">
+                <button class="btn-step" id="btn-step" onclick="nextStep()">单步播放 ⏯️</button>
+                <button class="btn-auto" id="btn-auto" onclick="toggleAuto()">自动播放 ⏩</button>
+                <button class="btn-reset" id="btn-reset" onclick="resetGame()">重置 🔄</button>
+            </div>
+
+            <div class="status" id="status-text">第 1 天 开始</div>
+
+            <div class="explanation" id="explanation-box">
+                <!-- Explanations generated by JS -->
+            </div>
+
+            <div class="highlight-box" id="highlight-box">
+                💡 破题关键：最后一天（第8天）爬完就登顶了，不需要经历夜晚的下滑！所以前7天爬的总高度 = 18 - 4 = 14米。
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const config = {
+            snail: {
+                totalHeight: 18,
+                dayClimb: 5,
+                lastDayClimb: 4,
+                totalDays: 8,
+                nightSlip: 3, // calculated answer
+                icon: '🐌',
+                envColor: '#95a5a6', // well
+                problemText: "小蜗牛从 18 米深的井底往上爬，每天白天向上爬 5 米，每天夜里又滑下若干米，第 8 天爬了 4 米爬到井口，那么小蜗牛每天夜里滑下了( ? )米。",
+                logic: [
+                    "1. 蜗牛最后一天（第8天）直接爬了 4 米到达井口，没有经历夜晚下滑。",
+                    "2. 所以，前 7 天（完整白天+黑夜）爬行的总净高度 = 18 - 4 = 14 (米)。",
+                    "3. 经历了 7 天，那么每天的实际净高度 = 14 ÷ 7 = 2 (米)。",
+                    "4. 每天净高 2 米 = 白天爬 5 米 - 夜晚滑 ? 米。",
+                    "5. 得出：夜晚滑下 = 5 - 2 = 3 (米)！"
+                ],
+                keyPoint: "💡 破题关键：最后一天（第8天）爬完就出井了，不需要减去夜晚的下滑！"
+            },
+            monkey: {
+                totalHeight: 36,
+                dayClimb: 7, // calculated answer
+                lastDayClimb: 4,
+                totalDays: 9,
+                nightSlip: 3,
+                icon: '🐒',
+                envColor: 'linear-gradient(to right, #6b4c3a, #8c6239)', // tree
+                problemText: "一只猴子从一棵 36 米的树底往上爬，每天白天向上爬若干米，夜里又下滑 3 米，第 9 天爬了 4 米爬到树顶，那么猴子每天白天爬了( ? )米。",
+                logic: [
+                    "1. 猴子最后一天（第9天）爬了 4 米直接到树顶，没有经历夜晚下滑。",
+                    "2. 所以，前 8 天爬行的总净高度 = 36 - 4 = 32 (米)。",
+                    "3. 经历了 8 天，那么每天的实际净高度 = 32 ÷ 8 = 4 (米)。",
+                    "4. 每天净高 4 米 = 白天爬 ? 米 - 夜晚滑 3 米。",
+                    "5. 得出：白天爬上 = 4 + 3 = 7 (米)！"
+                ],
+                keyPoint: "💡 破题关键：同样地，最后一天（第9天）到顶后就不会下滑了！"
+            }
+        };
+
+        let currentMode = 'snail';
+        let currentDay = 1;
+        let isDayTime = true;
+        let currentHeight = 0;
+        let isAutoPlaying = false;
+        let autoPlayInterval = null;
+
+        const charEl = document.getElementById('character');
+        const arrowUp = document.getElementById('arrow-up');
+        const arrowDown = document.getElementById('arrow-down');
+        const statusText = document.getElementById('status-text');
+        const explanationBox = document.getElementById('explanation-box');
+        const highlightBox = document.getElementById('highlight-box');
+
+        function switchTab(mode) {
+            currentMode = mode;
+            document.getElementById('tab-snail').className = 'tab-btn' + (mode === 'snail' ? ' active' : '');
+            document.getElementById('tab-monkey').className = 'tab-btn' + (mode === 'monkey' ? ' active' : '');
+            resetGame();
+        }
+
+        function buildRuler() {
+            const ruler = document.getElementById('ruler');
+            ruler.innerHTML = '';
+            const max = config[currentMode].totalHeight;
+            const steps = max > 20 ? 4 : 2; // tick every 4m or 2m
+            
+            for(let i = max; i >= 0; i -= steps) {
+                const mark = document.createElement('div');
+                mark.className = 'mark';
+                mark.dataset.val = i;
+                ruler.appendChild(mark);
+            }
+            if(max % steps !== 0) {
+                const mark = document.createElement('div');
+                mark.className = 'mark';
+                mark.dataset.val = 0;
+                ruler.appendChild(mark);
+            }
+        }
+
+        function updateVisuals() {
+            const cfg = config[currentMode];
+            document.getElementById('problem-text').innerText = cfg.problemText;
+            document.getElementById('env-box').style.background = cfg.envColor;
+            charEl.childNodes[0].nodeValue = cfg.icon;
+            buildRuler();
+            
+            // Build logic lines
+            explanationBox.innerHTML = '';
+            cfg.logic.forEach((text, i) => {
+                const div = document.createElement('div');
+                div.className = 'exp-line';
+                div.id = `log-line-${i}`;
+                div.innerText = text;
+                explanationBox.appendChild(div);
+            });
+            highlightBox.innerText = cfg.keyPoint;
+        }
+
+        function resetGame() {
+            clearInterval(autoPlayInterval);
+            isAutoPlaying = false;
+            document.getElementById('btn-auto').innerText = "自动播放 ⏩";
+            document.getElementById('btn-step').disabled = false;
+
+            currentDay = 1;
+            isDayTime = true;
+            currentHeight = 0;
+            
+            updateVisuals();
+            
+            charEl.style.bottom = '0%';
+            arrowUp.style.opacity = '0';
+            arrowDown.style.opacity = '0';
+            statusText.innerText = "准备出发！";
+            highlightBox.style.display = 'none';
+        }
+
+        function setHeightVisually(h) {
+            const maxH = config[currentMode].totalHeight;
+            let percent = (h / maxH) * 100;
+            if (percent > 100) percent = 100;
+            charEl.style.bottom = percent + '%';
+        }
+
+        function nextStep() {
+            const cfg = config[currentMode];
+
+            if (currentDay > cfg.totalDays) return; // Finished
+
+            if (currentDay === cfg.totalDays) {
+                // Last day is special, only climb up to the top
+                currentHeight += cfg.lastDayClimb;
+                setHeightVisually(currentHeight);
+                statusText.innerText = `第 ${currentDay} 天白天：向上爬了 ${cfg.lastDayClimb} 米，到达终点！🎉`;
+                
+                arrowUp.innerText = `+${cfg.lastDayClimb}m`;
+                arrowUp.style.opacity = '1';
+                arrowDown.style.opacity = '0';
+
+                // Show logic
+                setTimeout(showFinalLogic, 1000);
+                
+                currentDay++; // marks as finished
+                document.getElementById('btn-step').disabled = true;
+                if(isAutoPlaying) toggleAuto();
+                return;
+            }
+
+            if (isDayTime) {
+                // Day climb
+                currentHeight += cfg.dayClimb;
+                setHeightVisually(currentHeight);
+                statusText.innerText = `第 ${currentDay} 天白天：向上爬 ${cfg.dayClimb} 米 (当前: ${currentHeight}m)`;
+                
+                arrowUp.innerText = `+${cfg.dayClimb}m`;
+                arrowUp.style.opacity = '1';
+                arrowDown.style.opacity = '0';
+                
+                isDayTime = false;
+            } else {
+                // Night slip
+                currentHeight -= cfg.nightSlip;
+                setHeightVisually(currentHeight);
+                statusText.innerText = `第 ${currentDay} 天夜晚：向下滑 ${cfg.nightSlip} 米 (当前: ${currentHeight}m)`;
+                
+                arrowDown.innerText = `-${cfg.nightSlip}m`;
+                arrowUp.style.opacity = '0';
+                arrowDown.style.opacity = '1';
+
+                isDayTime = true;
+                currentDay++;
+            }
+        }
+
+        function showFinalLogic() {
+            arrowUp.style.opacity = '0';
+            highlightBox.style.display = 'block';
+            
+            // Sequentially show logic lines
+            const lines = document.querySelectorAll('.exp-line');
+            let index = 0;
+            
+            function showNextLine() {
+                if(index > 0) lines[index-1].className = 'exp-line done';
+                if(index < lines.length) {
+                    lines[index].className = 'exp-line active';
+                    index++;
+                    setTimeout(showNextLine, 1500);
+                }
+            }
+            showNextLine();
+        }
+
+        function toggleAuto() {
+            const btn = document.getElementById('btn-auto');
+            if (isAutoPlaying) {
+                clearInterval(autoPlayInterval);
+                isAutoPlaying = false;
+                btn.innerText = "自动播放 ⏩";
+            } else {
+                if (currentDay > config[currentMode].totalDays) resetGame();
+                isAutoPlaying = true;
+                btn.innerText = "暂停 ⏸️";
+                nextStep(); // do one immediately
+                autoPlayInterval = setInterval(() => {
+                    if (currentDay > config[currentMode].totalDays) {
+                        toggleAuto(); // stop
+                    } else {
+                        nextStep();
+                    }
+                }, 1500); // 1.5s per step
+            }
+        }
+
+        // Initialize
+        resetGame();
+
+    </script>
+</body>
+</html>
